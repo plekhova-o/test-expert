@@ -360,7 +360,7 @@ input:focus{border-color:var(--accent)}
       <p id="final-rec-text"></p>
     </div>
     <div class="card" style="background:var(--surf2);box-shadow:none;text-align:center">
-      <p style="font-size:13px;color:var(--text2)">Результаты отправлены куратору. Если у Вас есть вопросы — напишите в поддержку Аура-7.</p>
+      <p id="email-status" style="font-size:13px;color:var(--text2)">Отправляем результаты куратору…</p>
     </div>
   </div>
 </div>
@@ -887,15 +887,35 @@ function buildReport(rec){
 }
 
 function sendEmail(rec){
+  const statusEl=document.getElementById('email-status');
   fetch('https://api.web3forms.com/submit',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
       access_key:W3F_KEY,
       subject:'Результаты тестирования — '+state.name,
+      from_name:'Аура-7 Обучение',
       message:buildReport(rec)
     })
-  }).catch(()=>{});
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    if(statusEl){
+      if(data.success){
+        statusEl.textContent='Результаты отправлены куратору ✓';
+        statusEl.style.color='#0DC100';
+      } else {
+        statusEl.textContent='Ошибка отправки: '+JSON.stringify(data);
+        statusEl.style.color='#E23065';
+      }
+    }
+  })
+  .catch(e=>{
+    if(statusEl){
+      statusEl.textContent='Ошибка соединения: '+e.message;
+      statusEl.style.color='#E23065';
+    }
+  });
 }
 
 renderAllQuizzes();
