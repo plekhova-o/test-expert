@@ -398,20 +398,8 @@ input:focus{border-color:var(--accent)}
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script>
-// ─── НАСТРОЙКА EMAIL ───────────────────────────────────────────────────────
-// 1. Зарегистрируйтесь на https://www.emailjs.com (бесплатно, 200 писем/мес)
-// 2. Подключите Gmail: Email Services → Add New Service → Gmail
-// 3. Создайте шаблон: Email Templates → Create New Template
-//    В теле шаблона добавьте переменную: {{message}}
-//    Subject: Результаты тестирования — {{expert_name}}
-// 4. Вставьте Ваши данные ниже:
-const EJ_PUBLIC_KEY    = 'ВСТАВЬТЕ_PUBLIC_KEY';      // Account → General → Public Key
-const EJ_SERVICE_ID    = 'ВСТАВЬТЕ_SERVICE_ID';      // Email Services → Service ID
-const EJ_TEMPLATE_ID   = 'ВСТАВЬТЕ_TEMPLATE_ID';     // Email Templates → Template ID
-const RESULT_EMAIL     = 'plekhova.o@iteora.media';
-// ──────────────────────────────────────────────────────────────────────────
+const W3F_KEY = 'e720e4f5-1e8f-4b4b-b843-8364e146a0ac';
 
 // ─── ДАННЫЕ ТЕСТОВ ────────────────────────────────────────────────────────
 const QUIZZES = [
@@ -997,13 +985,15 @@ function buildReport(rec) {
 }
 
 function sendEmail(rec) {
-  if (EJ_PUBLIC_KEY === 'ВСТАВЬТЕ_PUBLIC_KEY') return; // не настроено
-  emailjs.init(EJ_PUBLIC_KEY);
-  emailjs.send(EJ_SERVICE_ID, EJ_TEMPLATE_ID, {
-    to_email: RESULT_EMAIL,
-    expert_name: state.name,
-    message: buildReport(rec)
-  }).catch(() => {}); // silent fail — результаты уже показаны на экране
+  fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      access_key: W3F_KEY,
+      subject: 'Результаты тестирования — ' + state.name,
+      message: buildReport(rec)
+    })
+  }).catch(() => {});
 }
 
 // ─── INIT ──────────────────────────────────────────────────────────────────
