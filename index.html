@@ -361,6 +361,11 @@ input:focus{border-color:var(--accent)}
     </div>
     <div class="card" style="background:var(--surf2);box-shadow:none;text-align:center">
       <p id="email-status" style="font-size:13px;color:var(--text2)">Отправляем результаты куратору…</p>
+      <div id="copy-fallback" style="display:none;margin-top:12px">
+        <p style="font-size:13px;color:#E23065;margin-bottom:10px">Отправка не удалась. Скопируйте результаты и перешлите куратору.</p>
+        <textarea id="copy-area" readonly style="width:100%;height:160px;font-size:12px;font-family:monospace;padding:10px;border:1.5px solid var(--border);border-radius:var(--r-sm);resize:none;background:#fff"></textarea>
+        <button class="btn btn-secondary" style="margin-top:8px" onclick="copyResults()">Скопировать результаты</button>
+      </div>
     </div>
   </div>
 </div>
@@ -886,6 +891,21 @@ function buildReport(rec){
   return lines.join('\n');
 }
 
+function showFallback(rec){
+  const fb=document.getElementById('copy-fallback');
+  const ta=document.getElementById('copy-area');
+  if(fb&&ta){ta.value=buildReport(rec);fb.style.display='block';}
+}
+
+function copyResults(){
+  const ta=document.getElementById('copy-area');
+  if(!ta)return;
+  ta.select();
+  document.execCommand('copy');
+  const btn=document.querySelector('#copy-fallback .btn');
+  if(btn){btn.textContent='Скопировано ✓';}
+}
+
 function sendEmail(rec){
   const statusEl=document.getElementById('email-status');
   fetch('https://api.web3forms.com/submit',{
@@ -905,16 +925,18 @@ function sendEmail(rec){
         statusEl.textContent='Результаты отправлены куратору ✓';
         statusEl.style.color='#0DC100';
       } else {
-        statusEl.textContent='Ошибка отправки: '+JSON.stringify(data);
+        statusEl.textContent='Не удалось отправить автоматически.';
         statusEl.style.color='#E23065';
+        showFallback(rec);
       }
     }
   })
-  .catch(e=>{
+  .catch(()=>{
     if(statusEl){
-      statusEl.textContent='Ошибка соединения: '+e.message;
+      statusEl.textContent='Не удалось отправить автоматически.';
       statusEl.style.color='#E23065';
     }
+    showFallback(rec);
   });
 }
 
