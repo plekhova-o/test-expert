@@ -88,6 +88,17 @@ input:focus{border-color:var(--accent)}
       <div class="badge badge-pink">Программа из 3 модулей</div>
       <h1>Как проводить бесплатные консультации, после которых хочется вернуться</h1>
       <p style="color:var(--text2)">Вы пройдёте три обучающих модуля и тест к каждому из них. Материал читается самостоятельно — в своём темпе.</p>
+      <div style="background:var(--surf2);border-radius:var(--r-sm);padding:16px 18px;margin:16px 0">
+        <p style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">Как пройти тест</p>
+        <ol style="padding-left:18px;margin:0;font-size:13px;color:var(--text2);line-height:1.7">
+          <li>Пройдите первый блок.</li>
+          <li>Нажмите кнопку «Проверить ответы».</li>
+          <li>После проверки нажмите «Перейти к следующему блоку».</li>
+          <li>Так же пройдите второй и третий блоки.</li>
+          <li>После третьего блока обязательно нажмите «Проверить ответы».</li>
+          <li>Когда появится страница «Обучение завершено» — тест пройден.</li>
+        </ol>
+      </div>
       <hr>
       <div class="fgroup">
         <label>Ваш псевдоним на сайте</label>
@@ -362,9 +373,10 @@ input:focus{border-color:var(--accent)}
     <div class="card" style="background:var(--surf2);box-shadow:none;text-align:center">
       <p id="email-status" style="font-size:13px;color:var(--text2)">Отправляем результаты куратору…</p>
       <div id="copy-fallback" style="display:none;margin-top:12px">
-        <p style="font-size:13px;color:#E23065;margin-bottom:10px">Отправка не удалась. Скопируйте результаты и перешлите куратору.</p>
-        <textarea id="copy-area" readonly style="width:100%;height:160px;font-size:12px;font-family:monospace;padding:10px;border:1.5px solid var(--border);border-radius:var(--r-sm);resize:none;background:#fff"></textarea>
-        <button class="btn btn-secondary" style="margin-top:8px" onclick="copyResults()">Скопировать результаты</button>
+        <p style="font-size:13px;color:#E23065;margin-bottom:12px">Автоотправка не сработала. Нажмите кнопку — откроется почтовый клиент с готовым письмом.</p>
+        <button class="btn btn-primary" style="margin-bottom:10px" id="btn-mailto" onclick="openMailto()">Отправить через почту</button>
+        <textarea id="copy-area" readonly style="width:100%;height:140px;font-size:12px;font-family:monospace;padding:10px;border:1.5px solid var(--border);border-radius:var(--r-sm);resize:none;background:#fff"></textarea>
+        <button class="btn btn-secondary" style="margin-top:8px" onclick="copyResults()">Скопировать текст</button>
       </div>
     </div>
   </div>
@@ -891,10 +903,22 @@ function buildReport(rec){
   return lines.join('\n');
 }
 
+let _lastReport='';
+let _lastName='';
+
 function showFallback(rec){
   const fb=document.getElementById('copy-fallback');
   const ta=document.getElementById('copy-area');
-  if(fb&&ta){ta.value=buildReport(rec);fb.style.display='block';}
+  const report=buildReport(rec);
+  _lastReport=report;
+  _lastName=state.name;
+  if(fb&&ta){ta.value=report;fb.style.display='block';}
+}
+
+function openMailto(){
+  const subject=encodeURIComponent('Результаты тестирования — '+_lastName);
+  const body=encodeURIComponent(_lastReport);
+  window.location.href='mailto:experts@astro7.com?subject='+subject+'&body='+body;
 }
 
 function copyResults(){
@@ -908,9 +932,12 @@ function copyResults(){
 
 function sendEmail(rec){
   const statusEl=document.getElementById('email-status');
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),8000);
   fetch('https://api.web3forms.com/submit',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
+    signal:ctrl.signal,
     body:JSON.stringify({
       access_key:W3F_KEY,
       subject:'Результаты тестирования — '+state.name,
@@ -920,20 +947,22 @@ function sendEmail(rec){
   })
   .then(r=>r.json())
   .then(data=>{
+    clearTimeout(timer);
     if(statusEl){
       if(data.success){
         statusEl.textContent='Результаты отправлены куратору ✓';
         statusEl.style.color='#0DC100';
       } else {
-        statusEl.textContent='Не удалось отправить автоматически.';
+        statusEl.textContent='Ошибка: '+(data.message||'неизвестно');
         statusEl.style.color='#E23065';
         showFallback(rec);
       }
     }
   })
-  .catch(()=>{
+  .catch(e=>{
+    clearTimeout(timer);
     if(statusEl){
-      statusEl.textContent='Не удалось отправить автоматически.';
+      statusEl.textContent='Ошибка сети: '+(e&&e.name==='AbortError'?'таймаут (>8с)':e.message||'неизвестно');
       statusEl.style.color='#E23065';
     }
     showFallback(rec);
